@@ -2,6 +2,8 @@
   <meta charset="UTF-8">
   <link rel="stylesheet" href="./style_HeaderFooter.css">
   <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.0/css/all.css"> <!-- to use font-awesome icons -->
+  <!-- Paypal button -->
+  <script src="https://www.paypal.com/sdk/js?client-id=BAAC68H2Fk6rKlcIflqLB96x7HM0m0OhekgZ4QOsccFAtxZ8tFMSPa1L6ulLSsTzgecXr1Y_OOP0aq4Ssg&components=hosted-buttons&enable-funding=venmo&currency=USD"> </script>
 </head>
 
 <!-- HEADER -->
@@ -9,6 +11,14 @@
   <div class="netflixLogo">
     <a id="logo" href="../HomeTemplate/index_HomePage.html" target="_parent"><img src="./images_PublicFiles/LogoOnstitute.png" alt="Logo Image"></a>
   </div>
+
+  <div id="paypal-container-C2NVDXCLKA6SQ"></div>
+    <script>
+      paypal.HostedButtons({
+        hostedButtonId: "C2NVDXCLKA6SQ",
+      }).render("#paypal-container-C2NVDXCLKA6SQ")
+    </script>
+  
   <nav class="main-nav">
 
   </nav>
