@@ -2,8 +2,6 @@
   <meta charset="UTF-8">
   <link rel="stylesheet" href="./style_HeaderFooter.css">
   <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.0/css/all.css"> <!-- to use font-awesome icons -->
-  <!-- Paypal button -->
-  <script src="https://www.paypal.com/sdk/js?client-id=BAAC68H2Fk6rKlcIflqLB96x7HM0m0OhekgZ4QOsccFAtxZ8tFMSPa1L6ulLSsTzgecXr1Y_OOP0aq4Ssg&components=hosted-buttons&enable-funding=venmo&currency=USD"> </script>
 </head>
 
 <!-- HEADER -->
@@ -25,12 +23,14 @@
     <a href="../CompanyInfoTemplate/index_ContactUsPage.html" target="_parent">Contact</a>
 
     <a class="btn" href="../FormsTemplate/index_WorkshopRegistrationPage.html" target="_parent">Register</a>
-    <div id="paypal-container-C2NVDXCLKA6SQ"></div>
-      <script>
-        paypal.HostedButtons({
-          hostedButtonId: "C2NVDXCLKA6SQ",
-        }).render("#paypal-container-C2NVDXCLKA6SQ")
-      </script>
+    <div>
+        <style>.pp-C2NVDXCLKA6SQ{text-align:center;border:none;border-radius:0.25rem;min-width:11.625rem;padding:0 2rem;height:2.625rem;font-weight:bold;background-color:#FFD140;color:#000000;font-family:"Helvetica Neue",Arial,sans-serif;font-size:1rem;line-height:1.25rem;cursor:pointer;}</style>
+            <form action="https://www.paypal.com/ncp/payment/C2NVDXCLKA6SQ" method="post" target="_blank" style="display:inline-grid;justify-items:center;align-content:start;gap:0.5rem;">
+            <input class="pp-C2NVDXCLKA6SQ" type="submit" value="Pay Now" />
+            <img src=https://www.paypalobjects.com/images/Debit_Credit_APM.svg alt="cards" />
+            <section style="font-size: 0.75rem;"> Powered by <img src="https://www.paypalobjects.com/paypal-ui/logos/svg/paypal-wordmark-color.svg" alt="paypal" style="height:0.875rem;vertical-align:middle;"/></section>
+        </form>
+    </div>
     <!-- Search and Sign-in facilities should be added here-->
     <!--<a href="#"><i class="fas fa-search sub-nav-logo"></i></a>
     <a href="#"><i class="fas fa-bell sub-nav-logo"></i></a>
