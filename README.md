@@ -1,4 +1,4 @@
-# onstitute
+# idas
 Learn Faster than any Institute
 
 # Running the frontend:
