@@ -80,7 +80,7 @@ h1 {
 .box {
   display: grid;
   grid-gap: 20px;
-  grid-template-columns: repeat(6, minmax(100px, 1fr));
+  grid-template-columns: repeat(3, minmax(100px, 1fr)); /* change the number after repeat to control the size of each thumbnail */
 }
 
 .box a {

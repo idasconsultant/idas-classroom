@@ -39,7 +39,7 @@ function isMobile() {
  
 function getCourseContentsFromCourseId(courseIdVal) { //Change it to read from google spreadsheet istead of local dictionary
     //urlGoogleSheet = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ36Mm6ggImeLTbs-tplzDCVE4Di1PNp4YpxMOIjTcftBB77PjgfPWAPNFhM8-nlYrdRvCpkYUqRNU_/pub?gid=0&single=true&output=csv";
-    //console.log(courseIdVal);
+    //console.log(courseIdVal); 
     var courseContents = {
         "Onstitute_Course_LiveF2F": "https://onstitute.whereby.com/onstitute-python3727fc00-4545-452a-a72e-bd280f0a1cb8, https://idasconsultant.github.io/idas-jupyterlab/lab/index.html, ./files_CourseMaterials/InstructorBios/bio_ArghyaKusumDas.html, https://docs.google.com/document/d/e/2PACX-1vQiQxT9GePPVAmv11_EGKkjr2Tm99Z_qsWuJ3lsTK4Gwpf1tnQc7tw4wx0WAcOQHgLjO6UUPF9rGuWD/pub?embedded=true",
         "Onstitute_Course_Python101": "https://www.youtube.com/embed/videoseries?list=PLG6Y-NQXjFeZL7gfbiczvv3I8WXef1ikB, https://idasconsultant.github.io/idas-jupyterlab/lab/index.html, ./files_CourseMaterials/InstructorBios/bio_ArghyaKusumDas.html, https://docs.google.com/document/d/e/2PACX-1vQiQxT9GePPVAmv11_EGKkjr2Tm99Z_qsWuJ3lsTK4Gwpf1tnQc7tw4wx0WAcOQHgLjO6UUPF9rGuWD/pub?embedded=true",

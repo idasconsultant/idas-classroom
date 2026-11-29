@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meet – WebRTC Conference</title>
+<style>
+:root{--bg:#0e1014;--panel:#181b21;--line:#2a2e37;--txt:#eef0f4;--mut:#99a1af;--acc:#4f8cff;--red:#e5484d;--grn:#2fa56a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit}
+#lobby{min-height:100%;display:grid;place-items:center;padding:24px}
+.card{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px}
+h1{margin:0 0 4px;font-size:22px}
+.sub{color:var(--mut);margin:0 0 8px}
+label{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px}
+input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--txt)}
+input:focus{outline:2px solid var(--acc);border-color:transparent}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:10px;border:0;background:#2a2e37;color:var(--txt);cursor:pointer}
+.btn:hover{filter:brightness(1.15)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.pri{background:var(--acc);color:#fff}
+.btn.ok{background:var(--grn);color:#fff}
+.btn.no,.btn.leave{background:var(--red);color:#fff}
+.btn.on{background:var(--acc);color:#fff}
+.btn.off{background:#5a2a2d}
+.full{width:100%;margin-top:14px}
+.or{text-align:center;color:var(--mut);margin:20px 0 0;font-size:13px}
+#msg{min-height:20px;margin-top:14px;font-size:14px;color:#ffb4a8}
+#msg.info{color:var(--mut)}
+#room{height:100%;display:flex;flex-direction:column}
+.top{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.top code{background:var(--panel);border:1px solid var(--line);padding:3px 8px;border-radius:6px;letter-spacing:1px}
+.badge{background:var(--acc);color:#fff;font-size:12px;padding:2px 8px;border-radius:99px;margin-left:8px}
+#grid{flex:1;min-height:0;display:grid;gap:10px;padding:10px;grid-auto-rows:1fr}
+.tile{position:relative;background:#000;border-radius:12px;overflow:hidden;min-height:0}
+.tile video{width:100%;height:100%;object-fit:contain;display:block}
+.tile.mirror video{transform:scaleX(-1)}
+.nm{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);padding:2px 8px;border-radius:6px;font-size:13px}
+.x{position:absolute;right:8px;top:8px;opacity:0;padding:4px 10px;font-size:12px}
+.tile:hover .x{opacity:1}
+.bar{display:flex;gap:10px;justify-content:center;padding:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+#knocks{position:fixed;top:64px;right:12px;display:flex;flex-direction:column;gap:8px;z-index:5;max-width:calc(100% - 24px)}
+.knock{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--acc);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.knock span{margin-right:4px}
+#chat{width:300px;border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--panel)}
+#log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:14px;word-break:break-word}
+#log .mine{color:#9ec1ff}
+.send{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
+.main{flex:1;min-height:0;display:flex}
+.hand{position:absolute;left:8px;top:8px;font-size:22px;background:rgba(0,0,0,.6);border-radius:8px;padding:0 6px}
+@media(max-width:700px){#chat{position:fixed;inset:56px 0 64px 0;width:auto;z-index:4}}
+#banner{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;padding:8px 16px;border-radius:10px;z-index:9;max-width:90%}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:8;padding:16px}
+.modal .card{max-height:90vh;overflow:auto}
+.row{display:flex;gap:8px;align-items:center;margin-top:12px}
+.row input{flex:1}
+#brN{width:72px;flex:none}
+select{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+#log .sys{color:var(--mut);font-style:italic}
+.knockhead{background:var(--acc);color:#fff;font-size:13px;padding:4px 12px;border-radius:10px;align-self:flex-end}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+</style>
+</head>
+<body>
+
+<div id="lobby">
+  <div class="card">
+    <h1>Meet</h1>
+    <p class="sub">Peer-to-peer video meetings with a host who admits guests.</p>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="40" placeholder="e.g. Alex" autocomplete="name">
+    <label for="hostCode">Meeting code <span style="opacity:.7">(optional, lets guests wait for you)</span></label>
+    <input id="hostCode" maxlength="20" placeholder="leave blank for a random code" autocapitalize="none" spellcheck="false">
+    <button id="startBtn" class="btn pri full">Start a meeting (be the host)</button>
+    <div class="or">or join an existing meeting</div>
+    <label for="code">Meeting code</label>
+    <input id="code" maxlength="20" placeholder="e.g. k7m2xq" autocapitalize="none" spellcheck="false">
+    <button id="joinBtn" class="btn full">Ask to join</button>
+    <button id="cancelBtn" class="btn no full" hidden>Cancel</button>
+    <div id="msg" role="status"></div>
+  </div>
+</div>
+
+<div id="room" hidden>
+  <div class="top">
+    <div>Meeting code: <code id="codeLabel"></code><span id="hostBadge" class="badge" hidden>Host</span><span id="roomLabel" class="badge" style="background:#2a2e37">Main room</span></div>
+    <button id="copyBtn" class="btn">Copy invite link</button>
+  </div>
+  <div class="main">
+    <div id="grid"></div>
+    <aside id="chat" hidden>
+      <div id="log"></div>
+      <div class="send"><input id="chatIn" maxlength="500" placeholder="Message everyone"><button id="sendBtn" class="btn pri">Send</button></div>
+    </aside>
+  </div>
+  <div class="bar">
+    <button id="micBtn" class="btn">Mute</button>
+    <button id="camBtn" class="btn">Camera off</button>
+    <button id="shareBtn" class="btn">Share screen</button>
+    <button id="handBtn" class="btn">Raise hand</button>
+    <button id="chatBtn" class="btn">Chat</button>
+    <button id="lockBtn" class="btn" hidden>Lock room</button>
+    <button id="brBtn" class="btn" hidden>Breakout rooms</button>
+    <button id="leaveBtn" class="btn leave">Leave</button>
+  </div>
+</div>
+<div id="knocks" aria-live="polite"></div>
+<div id="banner" hidden></div>
+<div id="br" class="modal" hidden>
+  <div class="card">
+    <h1>Breakout rooms</h1>
+    <p class="sub">Guests only see, hear and chat with people in their room.</p>
+    <div class="row"><label for="brN" style="margin:0">Rooms</label><input id="brN" type="number" min="1" max="8" value="2"><button id="brAuto" class="btn">Auto-assign guests</button></div>
+    <div id="brList"></div>
+    <div class="row"><button id="brOpen" class="btn ok">Open rooms</button><button id="brClose" class="btn no" hidden>Bring everyone back</button></div>
+    <div class="row"><input id="brMsg" maxlength="200" placeholder="Broadcast a message to all rooms"><button id="brSend" class="btn">Send</button></div>
+    <button id="brDone" class="btn full">Close this window</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const grid = $('#grid');
+const PREFIX = 'cnf-';
+const BASE_TITLE = document.title;
+
+/* ---------- icons (24x24 line icons) ---------- */
+const ICONS = {
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+  micOff: '<line x1="2" x2="22" y1="2" y2="22"/><path d="M18.9 13.2A7 7 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.3V5a3 3 0 0 0-5.7-1.3"/><path d="M9 9v3a3 3 0 0 0 5.1 2.1"/><line x1="12" x2="12" y1="19" y2="22"/>',
+  cam: '<path d="m22 8-6 4 6 4V8z"/><rect width="14" height="12" x="2" y="6" rx="2"/>',
+  camOff: '<path d="M10.7 6H14a2 2 0 0 1 2 2v2.5l5.2-3A.5.5 0 0 1 22 8v8"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/><path d="m2 2 20 20"/>',
+  screen: '<path d="M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="m17 8 5-5"/><path d="M17 3h5v5"/>',
+  screenOff: '<path d="M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="m22 3-5 5"/><path d="m17 3 5 5"/>',
+  hand: '<path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  unlock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  rooms: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+  leave: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+  login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  userX: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" x2="22" y1="8" y2="13"/><line x1="22" x2="17" y1="8" y2="13"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+  shuffle: '<path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>'
+};
+const svg = n => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[n] + '</svg>';
+function setBtn(b, label, ic) {
+  if (typeof b === 'string') b = $(b);
+  b.innerHTML = svg(ic) + '<span class="lb"></span>'; b.lastChild.textContent = label;
+}
+function setLb(b, label) { b.querySelector('.lb').textContent = label; }
+const me = { name: '', id: '', host: false, code: '' };
+const calls = {}, conns = {}, pending = {}, roster = {};
+const allowed = new Set(), hands = new Set();
+let locked = false, unread = 0, myRoom = 0, brOpen = false, waitTimer;
+const assign = {}, roomPeers = new Set();
+const rm = id => brOpen ? (assign[id] || 0) : 0;   // live room of a participant ('me' = host)
+let peer, local, camTrack, screenTrack, hostConn, inRoom = false, sharing = false;
+
+/* ---------- helpers ---------- */
+function msg(t, info) { const m = $('#msg'); m.textContent = t || ''; m.className = info ? 'info' : ''; }
+function btn(label, cls, fn, ic) { const b = document.createElement('button'); b.className = 'btn ' + cls; b.innerHTML = (ic ? svg(ic) : '') + '<span class="lb"></span>'; b.lastChild.textContent = label; b.onclick = fn; return b; }
+function genCode() {
+  const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(6));
+  return Array.from(r, n => a[n % a.length]).join('');
+}
+function clearObj(o) { Object.keys(o).forEach(k => delete o[k]); }
+function bc(m, except) { Object.entries(conns).forEach(([id, c]) => { if (id !== except && c.open) c.send(m); }); }
+
+/* ---------- local media (falls back to a placeholder video track if no camera) ---------- */
+async function getMedia() {
+  try { return await navigator.mediaDevices.getUserMedia({ video: true, audio: true }); } catch (e) {}
+  let audio = null;
+  try { audio = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) {}
+  const c = document.createElement('canvas'); c.width = 640; c.height = 360;
+  const x = c.getContext('2d');
+  const draw = () => {
+    x.fillStyle = '#23262e'; x.fillRect(0, 0, 640, 360);
+    x.fillStyle = '#fff'; x.font = '48px system-ui'; x.textAlign = 'center'; x.fillText(me.name, 320, 190);
+  };
+  draw(); setInterval(draw, 1000);
+  const s = c.captureStream(2);
+  if (audio) audio.getAudioTracks().forEach(t => s.addTrack(t));
+  return s;
+}
+
+/* ---------- tiles ---------- */
+function layout() { grid.style.gridTemplateColumns = 'repeat(' + Math.ceil(Math.sqrt(grid.children.length)) + ',1fr)'; }
+function addTile(id, name, stream) {
+  let t = document.getElementById('t-' + id);
+  if (!t) {
+    t = document.createElement('div'); t.className = 'tile'; t.id = 't-' + id;
+    t.innerHTML = '<video autoplay playsinline></video><span class="hand">✋</span><span class="nm"></span>';
+    if (id === 'me') t.classList.add('mirror');
+    if (me.host && id !== 'me') t.append(btn('Remove', 'no x', () => kick(id), 'userX'));
+    grid.append(t); t.querySelector('.hand').hidden = !hands.has(id);
+  }
+  t.querySelector('.nm').textContent = name + (id === 'me' ? ' (you)' : '');
+  const v = t.querySelector('video');
+  if (id === 'me') v.muted = true;
+  if (v.srcObject !== stream) v.srcObject = stream;
+  layout();
+}
+function removeTile(id) { const t = document.getElementById('t-' + id); if (t) t.remove(); layout(); }
+
+/* ---------- media calls (full mesh) ---------- */
+function wireCall(c, id, name) {
+  calls[id] = c;
+  c.on('stream', s => addTile(id, roster[id] || name || 'Guest', s));
+  const gone = () => { if (calls[id] === c) { delete calls[id]; removeTile(id); } };
+  c.on('close', gone); c.on('error', gone);
+}
+function callPeer(id, name) {
+  if (calls[id]) return;
+  wireCall(peer.call(id, local, { metadata: { name: me.name } }), id, name);
+}
+function dropPeer(id) {
+  if (calls[id]) { try { calls[id].close(); } catch (e) {} delete calls[id]; }
+  removeTile(id); delete roster[id]; allowed.delete(id); hands.delete(id); roomPeers.delete(id); delete assign[id];
+  if (me.host && conns[id]) { delete conns[id]; bc({ t: 'peer-left', id }); }
+  if (me.host && !$('#br').hidden) renderBr();
+}
+function setupPeerEvents() {
+  peer.on('call', c => {
+    // Only answer people the host has admitted (retry briefly: the host's notice may arrive just after the call)
+    const tryAnswer = n => {
+      if (allowed.has(c.peer)) { c.answer(local); wireCall(c, c.peer, c.metadata && c.metadata.name); }
+      else if (n < 8) setTimeout(() => tryAnswer(n + 1), 500);
+      else c.close();
+    };
+    tryAnswer(0);
+  });
+}
+
+/* ---------- host ---------- */
+function startHost() {
+  me.code = me.custom || genCode();
+  peer = new Peer(PREFIX + me.code);
+  peer.on('open', id => { me.id = id; enterRoom(); });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') {
+      if (me.custom) leave('That meeting code is already in use. Please choose a different one.');
+      else { peer.destroy(); startHost(); }
+    } else leave('Connection error: ' + e.type);
+  });
+  peer.on('connection', conn => {
+    conn.on('data', d => {
+      if (!d) return;
+      if (d.t === 'knock') onKnock(conn, String(d.name || 'Guest').slice(0, 40));
+      else if (conns[conn.peer] && d.t === 'chat') {
+        const text = String(d.text || '').slice(0, 500), name = roster[conn.peer] || 'Guest';
+        const r = rm(conn.peer);
+        if (myRoom === r) addChat(name, text, false);
+        bcRoom({ t: 'chat', name, text }, r, conn.peer);
+      }
+      else if (conns[conn.peer] && d.t === 'hand') { setHand(conn.peer, !!d.on); bc({ t: 'hand', id: conn.peer, on: !!d.on }, conn.peer); }
+    });
+    conn.on('close', () => { delete pending[conn.peer]; renderKnocks(); if (conns[conn.peer]) dropPeer(conn.peer); });
+  });
+  setupPeerEvents();
+}
+function onKnock(conn, name) {
+  if (conns[conn.peer] || pending[conn.peer]) return;
+  if (locked) { conn.send({ t: 'denied', reason: 'locked' }); setTimeout(() => conn.close(), 300); return; }
+  pending[conn.peer] = { conn, name };
+  renderKnocks(); beep();
+}
+function beep() {
+  try {
+    const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+    o.connect(g); g.connect(a.destination); g.gain.value = .05; o.frequency.value = 660;
+    o.start(); o.stop(a.currentTime + .15); setTimeout(() => a.close(), 400);
+  } catch (e) {}
+}
+function renderKnocks() {
+  const box = $('#knocks'), list = Object.entries(pending); box.innerHTML = '';
+  document.title = list.length ? '(' + list.length + ') waiting – ' + BASE_TITLE : BASE_TITLE;
+  if (!list.length) return;
+  const h = document.createElement('div'); h.className = 'knockhead'; h.textContent = 'Waiting room (' + list.length + ')'; box.append(h);
+  list.forEach(([id, p]) => {
+    const d = document.createElement('div'); d.className = 'knock';
+    const s = document.createElement('span'); s.textContent = p.name + ' is waiting to join';
+    d.append(s, btn('Admit', 'ok', () => admit(id), 'check'), btn('Deny', 'no', () => deny(id), 'x'));
+    box.append(d);
+  });
+}
+function admit(id) {
+  const p = pending[id]; if (!p) return;
+  const peers = [{ id: me.id, name: me.name }, ...Object.entries(roster).map(([i, n]) => ({ id: i, name: n }))];
+  bc({ t: 'peer-joined', id, name: p.name });
+  roster[id] = p.name; conns[id] = p.conn; allowed.add(id);
+  assign[id] = 0;
+  const ids = [...(myRoom === 0 ? [me.id] : []), ...Object.keys(conns).filter(i => i !== id && rm(i) === 0)];
+  p.conn.send({ t: 'admit', peers, hands: [...hands].map(i => i === 'me' ? me.id : i), room: 0, label: 'Main room', ids });
+  delete pending[id]; renderKnocks();
+  if (myRoom === 0) { roomPeers.add(id); syncRoom(); }
+  if (!$('#br').hidden) renderBr();
+}
+function deny(id) {
+  const p = pending[id]; if (!p) return;
+  p.conn.send({ t: 'denied' }); setTimeout(() => p.conn.close(), 300);
+  delete pending[id]; renderKnocks();
+}
+function kick(id) {
+  const c = conns[id];
+  if (c) { c.send({ t: 'kick' }); setTimeout(() => c.close(), 300); }
+  dropPeer(id);
+}
+
+/* ---------- guest ---------- */
+function joinMeeting(code) {
+  peer = new Peer();
+  peer.on('open', id => { me.id = id; $('#cancelBtn').hidden = false; connectHost(code); });
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable') {
+      if (inRoom) return;
+      msg('The host has not started this meeting yet. You will be placed in the waiting room automatically when they arrive.', true);
+      retryHost(code);
+    } else leave('Connection error: ' + e.type);
+  });
+  setupPeerEvents();
+}
+function retryHost(code) { clearTimeout(waitTimer); waitTimer = setTimeout(() => connectHost(code), 4000); }
+function connectHost(code) {
+  if (!peer || peer.destroyed || inRoom) return;
+  if (hostConn) { const o = hostConn; hostConn = null; try { o.close(); } catch (e) {} }
+  const c = hostConn = peer.connect(PREFIX + code, { reliable: true });
+  c.on('open', () => { c.send({ t: 'knock', name: me.name }); msg('You are in the waiting room. The host will admit you shortly.', true); });
+  c.on('data', guestData);
+  c.on('close', () => {
+    if (hostConn !== c) return;
+    if (inRoom) leave('The host ended the meeting.');
+    else { hostConn = null; msg('The host left. Waiting for them to return…', true); retryHost(code); }
+  });
+}
+function guestData(d) {
+  if (!d) return;
+  if (d.t === 'admit') {
+    d.peers.forEach(p => { allowed.add(p.id); roster[p.id] = p.name; });
+    (d.hands || []).forEach(i => setHand(i, true));
+    me.code = $('#code').value.trim().toLowerCase();
+    enterRoom();
+    setRoom(d.room, d.label, d.ids);
+  }
+  else if (d.t === 'peer-joined') { allowed.add(d.id); roster[d.id] = d.name; if (myRoom === 0) { roomPeers.add(d.id); syncRoom(); } }
+  else if (d.t === 'move') setRoom(d.room, d.label, d.ids);
+  else if (d.t === 'banner') showBanner(d.text);
+  else if (d.t === 'peer-left') dropPeer(d.id);
+  else if (d.t === 'chat') addChat(d.name, d.text, false);
+  else if (d.t === 'hand') setHand(d.id, d.on);
+  else if (d.t === 'denied') leave(d.reason === 'locked' ? 'This meeting is locked by the host.' : 'The host declined your request.');
+  else if (d.t === 'kick') leave('You were removed by the host.');
+}
+
+/* ---------- room ---------- */
+function enterRoom() {
+  inRoom = true; clearTimeout(waitTimer);
+  $('#lobby').hidden = true; $('#room').hidden = false;
+  $('#codeLabel').textContent = me.code; $('#hostBadge').hidden = !me.host;
+  $('#micBtn').disabled = !local.getAudioTracks().length;
+  $('#lockBtn').hidden = !me.host; $('#brBtn').hidden = !me.host;
+  $('#shareBtn').disabled = !(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+  addTile('me', me.name, local);
+}
+function leave(m) {
+  inRoom = false; sharing = false; hostConn = null; clearTimeout(waitTimer); document.title = BASE_TITLE;
+  try { peer && peer.destroy(); } catch (e) {}
+  if (local) local.getTracks().forEach(t => t.stop());
+  if (camTrack) camTrack.stop();
+  if (screenTrack) screenTrack.stop();
+  [calls, conns, pending, roster].forEach(clearObj); allowed.clear();
+  grid.innerHTML = ''; $('#knocks').innerHTML = '';
+  ['micBtn', 'camBtn', 'shareBtn', 'handBtn', 'chatBtn', 'lockBtn', 'brBtn'].forEach(i => { $('#' + i).className = 'btn'; });
+  setBtn('#micBtn', 'Mute', 'mic'); setBtn('#camBtn', 'Camera off', 'cam'); setBtn('#shareBtn', 'Share screen', 'screen');
+  setBtn('#handBtn', 'Raise hand', 'hand'); setBtn('#chatBtn', 'Chat', 'chat'); setBtn('#lockBtn', 'Lock room', 'lock');
+  roomPeers.clear(); clearObj(assign); myRoom = 0; brOpen = false; $('#br').hidden = true; $('#banner').hidden = true; $('#roomLabel').textContent = 'Main room';
+  hands.clear(); locked = false; unread = 0; $('#log').innerHTML = ''; $('#chat').hidden = true;
+  $('#room').hidden = true; $('#lobby').hidden = false; $('#cancelBtn').hidden = true;
+  $('#startBtn').disabled = $('#joinBtn').disabled = false;
+  msg(m || '', true);
+}
+async function begin(host) {
+  const name = $('#name').value.trim();
+  const code = $('#code').value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!name) return msg('Please enter your name.');
+  if (!host && !code) return msg('Enter a meeting code.');
+  const hc = $('#hostCode').value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (host && $('#hostCode').value.trim() && hc.length < 4) return msg('A custom meeting code needs at least 4 letters or numbers.');
+  me.custom = host ? hc : '';
+  me.name = name; me.host = host;
+  $('#startBtn').disabled = $('#joinBtn').disabled = true;
+  msg('Requesting camera and microphone…', true);
+  try { local = await getMedia(); } catch (e) { return leave('Could not access media devices.'); }
+  camTrack = local.getVideoTracks()[0];
+  msg('Connecting…', true);
+  host ? startHost() : joinMeeting(code);
+}
+
+/* ---------- controls ---------- */
+function toggleTracks(tracks, b, onLabel, offLabel, onIc, offIc) {
+  const on = !tracks.every(t => t.enabled);
+  tracks.forEach(t => t.enabled = on);
+  setBtn(b, on ? onLabel : offLabel, on ? onIc : offIc); b.classList.toggle('off', !on);
+}
+function swapVideo(track) {
+  Object.values(calls).forEach(c => {
+    const s = c.peerConnection && c.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+    if (s) s.replaceTrack(track);
+  });
+}
+async function toggleShare() {
+  const b = $('#shareBtn');
+  if (!sharing) {
+    let s; try { s = await navigator.mediaDevices.getDisplayMedia({ video: true }); } catch (e) { return; }
+    screenTrack = s.getVideoTracks()[0];
+    local.removeTrack(camTrack); local.addTrack(screenTrack);   // new joiners get the screen too
+    swapVideo(screenTrack);
+    sharing = true; setBtn(b, 'Stop sharing', 'screenOff'); b.classList.add('on');
+    document.getElementById('t-me').classList.remove('mirror');
+    screenTrack.onended = toggleShare;
+  } else {
+    local.removeTrack(screenTrack); local.addTrack(camTrack);
+    swapVideo(camTrack); screenTrack.stop();
+    sharing = false; setBtn(b, 'Share screen', 'screen'); b.classList.remove('on');
+    document.getElementById('t-me').classList.add('mirror');
+  }
+}
+const roomName = r => r ? 'Breakout ' + r : 'Main room';
+function bcRoom(m, r, except) { Object.entries(conns).forEach(([id, c]) => { if (id !== except && c.open && rm(id) === r) c.send(m); }); }
+function addSys(text) {
+  const d = document.createElement('div'); d.className = 'sys'; d.textContent = text;
+  const log = $('#log'); log.append(d); log.scrollTop = log.scrollHeight;
+}
+function showBanner(text) {
+  const b = $('#banner'); b.textContent = text; b.hidden = false;
+  clearTimeout(showBanner.t); showBanner.t = setTimeout(() => b.hidden = true, 8000);
+}
+// Keep media calls only with people in my room; the peer with the smaller id places each new call
+function syncRoom() {
+  Object.keys(calls).forEach(id => {
+    if (!roomPeers.has(id)) { const c = calls[id]; delete calls[id]; try { c.close(); } catch (e) {} removeTile(id); }
+  });
+  roomPeers.forEach(id => { if (!calls[id] && me.id < id) callPeer(id, roster[id]); });
+}
+function setRoom(room, label, ids) {
+  const changed = room !== myRoom;
+  myRoom = room; roomPeers.clear(); ids.forEach(i => { roomPeers.add(i); allowed.add(i); });
+  $('#roomLabel').textContent = label; syncRoom();
+  if (changed) addSys('You are now in: ' + label);
+}
+function applyRooms() {
+  const idsIn = r => [...(rm('me') === r ? [me.id] : []), ...Object.keys(conns).filter(i => rm(i) === r)];
+  Object.entries(conns).forEach(([id, c]) => {
+    const r = rm(id);
+    if (c.open) c.send({ t: 'move', room: r, label: roomName(r), ids: idsIn(r).filter(i => i !== id) });
+  });
+  const r = rm('me'); setRoom(r, roomName(r), idsIn(r).filter(i => i !== me.id));
+}
+function renderBr() {
+  const n = Math.max(1, Math.min(8, +$('#brN').value || 2)), list = $('#brList'); list.innerHTML = '';
+  [{ id: 'me', name: me.name + ' (you, host)' }, ...Object.entries(roster).map(([id, name]) => ({ id, name }))].forEach(p => {
+    if ((assign[p.id] || 0) > n) assign[p.id] = 0;
+    const row = document.createElement('div'); row.className = 'pl';
+    const s = document.createElement('span'); s.textContent = p.name;
+    const sel = document.createElement('select');
+    for (let r = 0; r <= n; r++) { const o = document.createElement('option'); o.value = r; o.textContent = roomName(r); sel.append(o); }
+    sel.value = assign[p.id] || 0;
+    sel.onchange = () => { assign[p.id] = +sel.value; if (brOpen) applyRooms(); };
+    row.append(s, sel); list.append(row);
+  });
+  $('#brOpen').hidden = brOpen; $('#brClose').hidden = !brOpen;
+}
+$('#brBtn').onclick = () => { renderBr(); $('#br').hidden = false; };
+$('#brDone').onclick = () => $('#br').hidden = true;
+$('#brN').onchange = () => { renderBr(); if (brOpen) applyRooms(); };
+$('#brAuto').onclick = () => {
+  const n = Math.max(1, Math.min(8, +$('#brN').value || 2));
+  Object.keys(roster).sort(() => Math.random() - .5).forEach((id, i) => assign[id] = i % n + 1);
+  renderBr(); if (brOpen) applyRooms();
+};
+$('#brOpen').onclick = () => { brOpen = true; applyRooms(); renderBr(); };
+$('#brClose').onclick = () => { Object.keys(assign).forEach(k => assign[k] = 0); applyRooms(); brOpen = false; renderBr(); };
+$('#brSend').onclick = () => {
+  const i = $('#brMsg'), text = i.value.trim(); if (!text) return;
+  i.value = ''; bc({ t: 'banner', text: 'Host: ' + text }); showBanner('Host: ' + text);
+};
+function setHand(id, on) {
+  on ? hands.add(id) : hands.delete(id);
+  const t = document.getElementById('t-' + id); if (t) t.querySelector('.hand').hidden = !on;
+}
+function toggleHand() {
+  const on = !hands.has('me'), b = $('#handBtn');
+  setHand('me', on); setBtn(b, on ? 'Lower hand' : 'Raise hand', 'hand'); b.classList.toggle('on', on);
+  if (me.host) bc({ t: 'hand', id: me.id, on }); else hostConn.send({ t: 'hand', on });
+}
+function toggleLock() {
+  locked = !locked; const b = $('#lockBtn');
+  setBtn(b, locked ? 'Unlock room' : 'Lock room', locked ? 'unlock' : 'lock'); b.classList.toggle('on', locked);
+}
+function chatLabel() { setLb($('#chatBtn'), 'Chat' + (unread ? ' (' + unread + ')' : '')); }
+function addChat(name, text, mine) {
+  const log = $('#log'), d = document.createElement('div'), b = document.createElement('b');
+  if (mine) d.className = 'mine';
+  b.textContent = name + ': '; d.append(b, document.createTextNode(text)); log.append(d);
+  log.scrollTop = log.scrollHeight;
+  if (!mine && $('#chat').hidden) { unread++; chatLabel(); }
+}
+function sendChat() {
+  const i = $('#chatIn'), text = i.value.trim(); if (!text) return;
+  i.value = ''; addChat(me.name, text, true);
+  if (me.host) bcRoom({ t: 'chat', name: me.name, text }, myRoom); else hostConn.send({ t: 'chat', text });
+}
+$('#handBtn').onclick = toggleHand;
+$('#lockBtn').onclick = toggleLock;
+$('#sendBtn').onclick = sendChat;
+$('#chatIn').onkeydown = e => { if (e.key === 'Enter') sendChat(); };
+$('#chatBtn').onclick = () => {
+  const c = $('#chat'); c.hidden = !c.hidden;
+  if (!c.hidden) { unread = 0; $('#chatBtn').classList.add('on'); $('#chatIn').focus(); } else $('#chatBtn').classList.remove('on');
+  chatLabel();
+};
+$('#startBtn').onclick = () => begin(true);
+$('#joinBtn').onclick = () => begin(false);
+$('#cancelBtn').onclick = () => leave('');
+$('#leaveBtn').onclick = () => leave('You left the meeting.');
+$('#micBtn').onclick = () => toggleTracks(local.getAudioTracks(), $('#micBtn'), 'Mute', 'Unmute', 'mic', 'micOff');
+$('#camBtn').onclick = () => toggleTracks([camTrack], $('#camBtn'), 'Camera off', 'Camera on', 'cam', 'camOff');
+$('#shareBtn').onclick = toggleShare;
+$('#copyBtn').onclick = () => {
+  const link = location.href.split('#')[0] + '#' + me.code;
+  (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(
+    () => { setBtn('#copyBtn', 'Copied!', 'check'); setTimeout(() => setBtn('#copyBtn', 'Copy invite link', 'link'), 1500); },
+    () => prompt('Copy this invite link:', link));
+};
+Object.entries({ startBtn: 'cam', joinBtn: 'login', cancelBtn: 'x', copyBtn: 'link', micBtn: 'mic', camBtn: 'cam', shareBtn: 'screen',
+  handBtn: 'hand', chatBtn: 'chat', lockBtn: 'lock', brBtn: 'rooms', leaveBtn: 'leave', sendBtn: 'send', brAuto: 'shuffle',
+  brOpen: 'play', brClose: 'undo', brSend: 'send', brDone: 'x' }).forEach(([id, ic]) => { const b = $('#' + id); setBtn(b, b.textContent.trim(), ic); });
+if (location.hash.length > 1) $('#code').value = decodeURIComponent(location.hash.slice(1));
+window.addEventListener('beforeunload', () => { try { peer && peer.destroy(); } catch (e) {} });
+</script>
+</body>
+</html>
