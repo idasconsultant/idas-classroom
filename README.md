@@ -1,5 +1,5 @@
 # idas
-Learn Faster than any Institute
+Learn AI. Understand Technology. Build the Future
 
 # Running the frontend:
 Download or clone the repository.
