@@ -59,7 +59,7 @@ var slideTimer = null;
 function autoSlides() {
   slideTimer = setInterval(function () {
     plusDivs(1);
-  }, 4000); // slide advances every 4s (4000ms)
+  }, 6000); // slide advances every 4s (4000ms)
 }
 
 function stopSlides() {
